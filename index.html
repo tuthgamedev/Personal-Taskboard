@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+  <title>✦ Bento Task Board | Dark Glass + RGB</title>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600&family=Outfit:wght@300;400;600&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    /* === Background Hitam dengan Titik-titik Halus (Stitch-style) === */
+    body {
+      min-height: 100vh;
+      background-color: #0a0c10;  /* deep black base */
+      background-image: 
+        radial-gradient(circle at 15% 30%, rgba(180, 200, 255, 0.15) 1px, transparent 1px),
+        radial-gradient(circle at 85% 70%, rgba(220, 180, 255, 0.12) 1.2px, transparent 1.2px),
+        radial-gradient(circle at 40% 85%, rgba(140, 220, 255, 0.1) 1.5px, transparent 1.5px),
+        radial-gradient(circle at 70% 20%, rgba(255, 200, 240, 0.1) 0.8px, transparent 0.8px);
+      background-size: 50px 50px, 70px 70px, 90px 90px, 110px 110px;
+      background-blend-mode: screen;
+      background-attachment: fixed;
+      
+      font-family: 'Inter', sans-serif;
+      padding: 24px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #f0f3fa;
+      position: relative;
+    }
+
+    /* Titik grid lebih rapat (overlay) */
+    body::before {
+      content: "";
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      background-image: radial-gradient(circle at 25% 40%, rgba(210, 220, 255, 0.12) 0.9px, transparent 0.9px);
+      background-size: 36px 36px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* === Main glass container — dengan efek RGB glow + glass kuat === */
+    .app-wrapper {
+      max-width: 1440px;
+      width: 100%;
+      backdrop-filter: blur(20px) saturate(200%);
+      -webkit-backdrop-filter: blur(20px) saturate(200%);
+      background: rgba(18, 22, 30, 0.45);  /* gelap transparan */
+      border-radius: 48px;
+      padding: 28px 32px 36px;
+      box-shadow: 0 25px 45px -10px rgba(0, 0, 0, 0.6),
+                  0 0 0 1px rgba(255, 255, 255, 0.08),
+                  inset 0 1px 2px rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      transition: all 0.2s ease;
+      position: relative;
+      z-index: 5;
+      
+      /* === RGB Glow Border (animasi conic-gradient) === */
+      --angle: 0deg;
+    }
+
+    /* Border RGB animasi (Google style) */
+    .app-wrapper::before {
+      content: "";
+      position: absolute;
+      top: -3px; left: -3px; right: -3px; bottom: -3px;
+      border-radius: 52px;
+      padding: 3px;
+      background: conic-gradient(
+        from var(--angle, 0deg),
+        #ff3b6f, #ff8a3b, #ffd43b, #3bd46d, #3bc4ff, #6b3bff, #c43bff, #ff3b8c, #ff3b6f
+      );
+      -webkit-mask: 
+        linear-gradient(#fff 0 0) content-box, 
+        linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+      z-index: 2;
+      opacity: 0.7;
+      animation: spinRGB 9s linear infinite;
+    }
+
+    @property --angle {
+      syntax: '<angle>';
+      initial-value: 0deg;
+      inherits: false;
+    }
+
+    @keyframes spinRGB {
+      0% { --angle: 0deg; }
+      100% { --angle: 360deg; }
+    }
+
+    /* Fallback rotation untuk browser tanpa @property */
+    @supports not (background: conic-gradient(from 0deg, red, blue)) {
+      .app-wrapper::before {
+        animation: none;
+        background: linear-gradient(135deg, #ff3b6f, #6b3bff, #3bc4ff);
+        opacity: 0.6;
+      }
+    }
+
+    /* Isi konten tetap di atas */
+    .app-wrapper > * {
+      position: relative;
+      z-index: 10;
+    }
+
+    /* Header */
+    .bento-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 32px;
+    }
+
+    .title-section {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .bento-badge {
+      background: rgba(30, 35, 48, 0.6);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      padding: 10px 18px;
+      border-radius: 60px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      box-shadow: inset 0 2px 4px rgba(255,255,255,0.1), 0 6px 12px -6px rgba(0,0,0,0.5);
+    }
+
+    .bento-badge i {
+      font-size: 1.8rem;
+      color: #b0cbff;
+      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+    }
+
+    h1 {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 500;
+      font-size: 2.2rem;
+      letter-spacing: -0.02em;
+      background: linear-gradient(135deg, #e3ecff 0%, #b8ceff 90%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    /* Stats bento cards (dark glass) */
+    .stats-bento {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stat-card {
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(25, 30, 42, 0.5);
+      border-radius: 28px;
+      padding: 12px 24px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 10px 20px -8px rgba(0,0,0,0.5), inset 0 1px 2px rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      transition: transform 0.15s;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-3px);
+      background: rgba(40, 48, 65, 0.6);
+      border-color: rgba(255,255,255,0.3);
+    }
+
+    .stat-icon {
+      width: 44px;
+      height: 44px;
+      background: rgba(45, 55, 80, 0.6);
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.6rem;
+      color: #b8d0ff;
+      border: 1px solid rgba(255,255,255,0.25);
+      box-shadow: inset 0 2px 4px rgba(255,255,255,0.1);
+    }
+
+    .stat-info h3 {
+      font-size: 0.85rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #b0c0e0;
+      opacity: 0.9;
+    }
+
+    .stat-info .stat-number {
+      font-size: 2rem;
+      font-weight: 600;
+      font-family: 'Outfit', sans-serif;
+      line-height: 1.2;
+      color: #ffffff;
+    }
+
+    /* Board columns */
+    .board-columns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 24px;
+      margin-top: 8px;
+    }
+
+    .column {
+      flex: 1 1 280px;
+      min-width: 270px;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(20, 26, 38, 0.4);
+      border-radius: 36px;
+      padding: 20px 18px 22px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 20px 30px -12px rgba(0, 0, 0, 0.5), inset 0 1px 3px rgba(255,255,255,0.1);
+      display: flex;
+      flex-direction: column;
+      max-height: 620px;
+    }
+
+    .column-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      padding: 0 6px;
+    }
+
+    .column-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .column-title i {
+      font-size: 1.5rem;
+      color: #bed4ff;
+      background: rgba(40, 55, 85, 0.5);
+      padding: 8px;
+      border-radius: 16px;
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .column-title h2 {
+      font-weight: 600;
+      font-size: 1.35rem;
+      font-family: 'Outfit', sans-serif;
+      color: #e8efff;
+    }
+
+    .task-count {
+      background: rgba(255,255,255,0.1);
+      backdrop-filter: blur(6px);
+      padding: 4px 14px;
+      border-radius: 40px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: #dbe4ff;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    .tasks-container {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 4px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 180px;
+    }
+
+    .tasks-container::-webkit-scrollbar {
+      width: 5px;
+    }
+    .tasks-container::-webkit-scrollbar-track {
+      background: rgba(0,0,0,0.2);
+      border-radius: 10px;
+    }
+    .tasks-container::-webkit-scrollbar-thumb {
+      background: rgba(130, 160, 220, 0.35);
+      border-radius: 10px;
+    }
+
+    /* Task card — glassmorphism kuat */
+    .task-card {
+      background: rgba(30, 38, 52, 0.65);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-radius: 22px;
+      padding: 16px 16px 14px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 8px 14px -6px rgba(0, 0, 0, 0.4), inset 0 0 0 1px rgba(255,255,255,0.08);
+      transition: all 0.18s;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      word-break: break-word;
+    }
+
+    .task-card:hover {
+      background: rgba(50, 62, 82, 0.7);
+      border-color: rgba(255,255,255,0.35);
+      box-shadow: 0 14px 22px -10px rgba(0,0,0,0.5), inset 0 1px 3px rgba(255,255,255,0.15);
+      transform: scale(1.01);
+    }
+
+    .task-content {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex: 1;
+    }
+
+    .task-text {
+      font-weight: 500;
+      color: #eef3ff;
+      font-size: 0.98rem;
+      line-height: 1.4;
+    }
+
+    .column[data-column-id="done"] .task-text {
+      text-decoration: line-through;
+      opacity: 0.7;
+    }
+
+    .task-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .task-btn {
+      background: rgba(60, 75, 105, 0.5);
+      border: 1px solid rgba(255,255,255,0.25);
+      backdrop-filter: blur(5px);
+      width: 34px;
+      height: 34px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #d6e3ff;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: 0.15s;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+    }
+
+    .task-btn:hover {
+      background: rgba(110, 135, 180, 0.8);
+      color: white;
+      border-color: rgba(255,255,255,0.5);
+      transform: scale(0.96);
+    }
+
+    .delete-btn {
+      color: #ff8a9f;
+    }
+    .delete-btn:hover {
+      background: rgba(200, 70, 90, 0.7);
+      color: white;
+    }
+
+    /* Add task */
+    .add-task-area {
+      display: flex;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .add-task-input {
+      flex: 1;
+      background: rgba(20, 28, 40, 0.6);
+      backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(255,255,255,0.25);
+      border-radius: 40px;
+      padding: 14px 18px;
+      font-size: 0.95rem;
+      font-family: 'Inter', sans-serif;
+      color: #f0f5ff;
+      outline: none;
+      transition: all 0.2s;
+      box-shadow: inset 0 4px 8px rgba(0,0,0,0.2), 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .add-task-input::placeholder {
+      color: #a0b0d0;
+      opacity: 0.7;
+    }
+
+    .add-task-input:focus {
+      background: rgba(30, 42, 60, 0.8);
+      border-color: rgba(255,255,255,0.5);
+      box-shadow: 0 0 0 3px rgba(150, 180, 255, 0.2);
+    }
+
+    .add-btn {
+      background: rgba(50, 70, 100, 0.7);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 40px;
+      width: 54px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ecf2ff;
+      font-size: 1.4rem;
+      cursor: pointer;
+      box-shadow: 0 6px 12px -6px rgba(0,0,0,0.4);
+      transition: 0.15s;
+    }
+
+    .add-btn:hover {
+      background: #5a7bb5;
+      color: white;
+      border-color: white;
+    }
+
+    .empty-message {
+      text-align: center;
+      padding: 24px 8px;
+      color: #bcc6e0;
+      font-weight: 400;
+      opacity: 0.75;
+      font-style: italic;
+      backdrop-filter: blur(2px);
+      border-radius: 24px;
+    }
+
+    /* Responsive */
+    @media (max-width: 700px) {
+      body { padding: 12px; }
+      .app-wrapper { padding: 20px 16px; border-radius: 32px; }
+      h1 { font-size: 1.8rem; }
+      .bento-header { flex-direction: column; align-items: start; gap: 16px; }
+      .stats-bento { width: 100%; justify-content: space-between; }
+      .stat-card { padding: 8px 16px; }
+    }
+
+    @media (max-width: 480px) {
+      .board-columns { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+<div class="app-wrapper">
+  
+  <!-- Bento Header -->
+  <div class="bento-header">
+    <div class="title-section">
+      <div class="bento-badge">
+        <i class="fas fa-clipboard-list"></i>
+      </div>
+      <h1>✦ Taskboard</h1>
+    </div>
+    <div class="stats-bento" id="statsContainer"></div>
+  </div>
+
+  <!-- Board columns -->
+  <div class="board-columns" id="boardColumns"></div>
+</div>
+
+<script>
+  (function(){
+    "use strict";
+
+    let boardData = {
+      columns: [
+        { id: 'todo', title: 'To Do', icon: 'fa-circle-notch', tasks: [] },
+        { id: 'inprogress', title: 'In Progress', icon: 'fa-spinner', tasks: [] },
+        { id: 'done', title: 'Done', icon: 'fa-check-circle', tasks: [] }
+      ]
+    };
+
+    const STORAGE_KEY = 'bento_darkglass_rgb';
+
+    function loadFromStorage() {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if(stored) {
+        try {
+          const parsed = JSON.parse(stored);
+          if(parsed.columns) boardData.columns = parsed.columns;
+        } catch(e) {}
+      } else {
+        boardData.columns[0].tasks = [
+          { id: generateId(), text: 'Rancang UI dark mode' },
+          { id: generateId(), text: 'Perkuat glass effect' }
+        ];
+        boardData.columns[1].tasks = [
+          { id: generateId(), text: 'Tambahkan RGB glow animasi' }
+        ];
+        boardData.columns[2].tasks = [
+          { id: generateId(), text: 'Uji di dark background' }
+        ];
+        saveToStorage();
+      }
+    }
+
+    function saveToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(boardData));
+    }
+
+    function generateId() {
+      return Date.now() + '-' + Math.random().toString(36).substr(2, 9);
+    }
+
+    function renderStats() {
+      const statsContainer = document.getElementById('statsContainer');
+      const todo = boardData.columns.find(c => c.id === 'todo').tasks.length;
+      const progress = boardData.columns.find(c => c.id === 'inprogress').tasks.length;
+      const done = boardData.columns.find(c => c.id === 'done').tasks.length;
+      statsContainer.innerHTML = `
+        <div class="stat-card"><div class="stat-icon"><i class="fas fa-layer-group"></i></div><div class="stat-info"><h3>Total</h3><div class="stat-number">${todo+progress+done}</div></div></div>
+        <div class="stat-card"><div class="stat-icon"><i class="fas fa-rotate"></i></div><div class="stat-info"><h3>In Progress</h3><div class="stat-number">${progress}</div></div></div>
+        <div class="stat-card"><div class="stat-icon"><i class="fas fa-check-double"></i></div><div class="stat-info"><h3>Completed</h3><div class="stat-number">${done}</div></div></div>
+      `;
+    }
+
+    function renderBoard() {
+      const boardEl = document.getElementById('boardColumns');
+      let html = '';
+      for (let col of boardData.columns) {
+        const tasksHtml = col.tasks.map(task => {
+          const isDone = col.id === 'done';
+          const actionIcon = isDone ? 'fa-arrow-rotate-left' : 'fa-check';
+          return `<div class="task-card" data-task-id="${task.id}" data-column-id="${col.id}">
+            <div class="task-content"><i class="fas fa-circle" style="font-size:10px; color:#9bb5ff;"></i><span class="task-text">${escapeHtml(task.text)}</span></div>
+            <div class="task-actions">
+              <button class="task-btn" data-action="move"><i class="fas ${actionIcon}"></i></button>
+              <button class="task-btn delete-btn" data-action="delete"><i class="fas fa-trash-alt"></i></button>
+            </div></div>`;
+        }).join('');
+        html += `<div class="column" data-column-id="${col.id}">
+          <div class="column-header"><div class="column-title"><i class="fas ${col.icon}"></i><h2>${col.title}</h2></div><span class="task-count">${col.tasks.length}</span></div>
+          <div class="tasks-container">${tasksHtml}${col.tasks.length===0?'<div class="empty-message"><i class="far fa-smile-wink"></i> Belum ada tugas</div>':''}</div>
+          <div class="add-task-area"><input class="add-task-input" placeholder="+ Tambah tugas..." id="input-${col.id}" maxlength="60"><button class="add-btn" data-add-column="${col.id}"><i class="fas fa-plus"></i></button></div>
+        </div>`;
+      }
+      boardEl.innerHTML = html;
+      renderStats();
+    }
+
+    function escapeHtml(t) { const d=document.createElement('div'); d.textContent=t; return d.innerHTML; }
+
+    function handleAdd(colId, input) {
+      const text = input.value.trim();
+      if(!text) return;
+      const col = boardData.columns.find(c=>c.id===colId);
+      col.tasks.push({id: generateId(), text});
+      saveToStorage(); renderBoard();
+    }
+
+    function handleDelete(taskId, colId) {
+      const col = boardData.columns.find(c=>c.id===colId);
+      col.tasks = col.tasks.filter(t=>t.id!==taskId);
+      saveToStorage(); renderBoard();
+    }
+
+    function handleMove(taskId, fromId) {
+      const from = boardData.columns.find(c=>c.id===fromId);
+      const idx = from.tasks.findIndex(t=>t.id===taskId);
+      if(idx===-1) return;
+      const task = from.tasks[idx];
+      let toId = fromId==='todo'?'inprogress':fromId==='inprogress'?'done':'todo';
+      const to = boardData.columns.find(c=>c.id===toId);
+      from.tasks.splice(idx,1);
+      to.tasks.push(task);
+      saveToStorage(); renderBoard();
+    }
+
+    function setupEvents() {
+      const wrap = document.querySelector('.app-wrapper');
+      wrap.addEventListener('click', e => {
+        const add = e.target.closest('[data-add-column]');
+        if(add) {
+          const id = add.dataset.addColumn;
+          const inp = document.getElementById(`input-${id}`);
+          if(inp) handleAdd(id, inp);
+          return;
+        }
+        const btn = e.target.closest('.task-btn');
+        if(!btn) return;
+        const card = btn.closest('.task-card');
+        const taskId = card.dataset.taskId, colId = card.dataset.columnId;
+        if(btn.dataset.action === 'delete') handleDelete(taskId, colId);
+        else if(btn.dataset.action === 'move') handleMove(taskId, colId);
+      });
+      wrap.addEventListener('keypress', e => {
+        if(e.target.classList.contains('add-task-input') && e.key==='Enter') {
+          e.preventDefault();
+          const colId = e.target.id.replace('input-','');
+          handleAdd(colId, e.target);
+        }
+      });
+    }
+
+    function init() {
+      loadFromStorage();
+      renderBoard();
+      setupEvents();
+    }
+    init();
+  })();
+</script>
+</body>
+</html>
